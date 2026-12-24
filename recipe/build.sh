@@ -31,11 +31,9 @@ cd "$SRC_DIR"
 
 # upstream's cabal.config freeze pins boot packages to the versions of upstream's ghc 9.10.3;
 # conda's ghc ships different patch versions, so drop the pin (-any) for every global-db package; Cabal still comes from Hackage
-sed_script=""
-for p in $(ghc-pkg list --global --simple-output --names-only | tr -d '\r'); do
-  sed_script+="s/^([[:space:]]*,?[[:space:]]*(any\.)?)${p} ==[^,]*/\1${p} -any/;"
-done
-sed -E "$sed_script" cabal.config > cabal.config.new && mv cabal.config.new cabal.config
+# perl, not sed: BSD sed rejects the bracket expression
+GLOBAL_PKGS="$(ghc-pkg list --global --simple-output --names-only | tr -d '\r')" \
+  perl -i -pe 'BEGIN { @pk = split " ", $ENV{GLOBAL_PKGS} } for $p (@pk) { s/^([[:space:]]*,?[[:space:]]*(any\.)?)\Q$p\E ==[^,]*/$1$p -any/ }' cabal.config
 echo "cabal.config packages relaxed to -any: $(grep -c ' -any' cabal.config)"
 grep -E ' -any' cabal.config | head || true
 
@@ -49,6 +47,11 @@ if [[ "${target_platform:-}" == win-* ]]; then
     rm -f "$l"
     : > "$l"
   done < <(find . -xtype l -not -path "./.cabal/*" 2>/dev/null)
+  # doc/ChangeLog.md is a symlink to ../ChangeLog.md upstream; cabal needs a real file
+  if [[ -L doc/ChangeLog.md || ! -s doc/ChangeLog.md ]]; then
+    rm -f doc/ChangeLog.md
+    cp ChangeLog.md doc/ChangeLog.md
+  fi
   inst_dir="$LIBRARY_BIN"
   inc_dir="$LIBRARY_INC"
   lib_dir="$LIBRARY_LIB"

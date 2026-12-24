@@ -44,6 +44,7 @@ requirements:
         - m2-grep
         - m2-gzip
         - m2-sed
+        - m2-perl
         - m2-gawk
         - m2-diffutils
   host:
