@@ -47,11 +47,35 @@ if [[ "${target_platform:-}" == win-* ]]; then
     rm -f "$l"
     : > "$l"
   done < <(find . -xtype l -not -path "./.cabal/*" 2>/dev/null)
-  # doc/ChangeLog.md is a symlink to ../ChangeLog.md upstream; cabal needs a real file
-  if [[ -L doc/ChangeLog.md || ! -s doc/ChangeLog.md ]]; then
-    rm -f doc/ChangeLog.md
-    cp ChangeLog.md doc/ChangeLog.md
-  fi
+  # upstream doc/*.md may be symlinks to root files (missing on win); cabal's sdist check
+  # needs every literal extra-source-files entry to exist, so materialize them
+  while IFS= read -r f; do
+    [[ -n "$f" && "$f" != *[\*\?\[]* ]] || continue
+    if [[ -L "$f" || ! -s "$f" ]]; then
+      rm -f "$f"
+      mkdir -p "$(dirname "$f")"
+      b="$(basename "$f")"
+      if [[ -s "$b" ]]; then
+        cp "$b" "$f"
+        echo "win: materialized $f from $b"
+      else
+        : > "$f"
+        echo "win: materialized $f from empty"
+      fi
+    fi
+  done < <(awk '
+    { sub(/\r$/, "") }
+    tolower($0) ~ /^[[:space:]]*extra-source-files[[:space:]]*:/ {
+      inf = 1; sub(/^[^:]*:/, "")
+    }
+    inf && $0 ~ /^[^[:space:]]/ { inf = 0 }
+    inf && $0 ~ /^[[:space:]]*[A-Za-z-]+[[:space:]]*:/ { inf = 0 }
+    inf && $0 !~ /^[[:space:]]*--/ {
+      gsub(/[,"]/, " ")
+      n = split($0, a, /[[:space:]]+/)
+      for (i = 1; i <= n; i++) if (a[i] != "") print a[i]
+    }
+  ' stack.cabal 2>/dev/null || true)
   inst_dir="$LIBRARY_BIN"
   inc_dir="$LIBRARY_INC"
   lib_dir="$LIBRARY_LIB"
