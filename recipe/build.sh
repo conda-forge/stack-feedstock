@@ -29,6 +29,16 @@ cabal update hackage.haskell.org,2026-12-18T00:00:00Z
 
 cd "$SRC_DIR"
 
+# upstream's cabal.config freeze pins boot packages to the versions of upstream's ghc 9.10.3;
+# conda's ghc ships different patch versions, so drop the pin (-any) for every global-db package; Cabal still comes from Hackage
+sed_script=""
+for p in $(ghc-pkg list --global --simple-output --names-only | tr -d '\r'); do
+  sed_script+="s/^([[:space:]]*,?[[:space:]]*(any\.)?)${p} ==[^,]*/\1${p} -any/;"
+done
+sed -E "$sed_script" cabal.config > cabal.config.new && mv cabal.config.new cabal.config
+echo "cabal.config packages relaxed to -any: $(grep -c ' -any' cabal.config)"
+grep -E ' -any' cabal.config | head || true
+
 extra_ghc_opts=()
 inst_dir="$PREFIX/bin"
 inc_dir="$PREFIX/include"
