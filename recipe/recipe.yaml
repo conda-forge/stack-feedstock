@@ -24,7 +24,7 @@ requirements:
       then:
         - ${{ compiler('c') }}
         - ${{ stdlib('c') }}
-        - pkg-config
+        - pkgconf
     # ghc calls <triple>-clang++ for C++ sources; ghc does not pull it in
     - if: linux
       then:
