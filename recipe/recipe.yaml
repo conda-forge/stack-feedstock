@@ -33,7 +33,7 @@ requirements:
       then:
         - ${{ compiler('cxx') }}
     # stack 3.11.1 needs Cabal >=3.14, which ghc 9.6.7 cannot provide
-    - ghc ==9.10.3 *_4
+    - ghc ==9.10.3
     - cabal ==3.18.2.0
     - if: not unix
       then:
