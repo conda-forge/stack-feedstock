@@ -1,0 +1,95 @@
+schema_version: 1
+
+context:
+  version: "3.11.1"
+
+package:
+  name: stack
+  version: ${{ version }}
+
+source:
+  url: https://github.com/commercialhaskell/stack/archive/refs/tags/v${{ version }}.tar.gz
+  sha256: 388916c20e2a9e9d343ef40c0c31fbb664cdbf302122ded8508ded8f765cbb4f
+
+build:
+  number: 0
+  script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
+
+requirements:
+  build:
+    # on non-unix, ghc brings its own mingw toolchain
+    - if: unix
+      then:
+        - ${{ compiler('c') }}
+        - ${{ stdlib('c') }}
+        - pkgconf
+    # ghc calls <triple>-clang++ for C++ sources; ghc does not pull it in
+    - if: linux
+      then:
+        - clangxx_${{ target_platform }}
+    - if: osx
+      then:
+        - ${{ compiler('cxx') }}
+    # stack 3.11.1 needs Cabal >=3.14, which ghc 9.6.7 cannot provide
+    - ghc ==9.10.3
+    - cabal ==3.18.2.0
+    - if: not unix
+      then:
+        - m2-bash
+        - m2-tar
+        - m2-findutils
+        - m2-coreutils
+        - m2-grep
+        - m2-gzip
+        - m2-sed
+        - m2-perl
+        - m2-gawk
+        - m2-diffutils
+  host:
+    - zlib
+    - if: unix
+      then:
+        - gmp
+        - libiconv
+        - libffi
+  run:
+    # stack compiles user projects at runtime and needs a toolchain
+    - if: linux
+      then:
+        - ${{ compiler('c') }}
+        - ${{ compiler('cxx') }}
+        - ${{ stdlib('c') }}
+        - gmp
+        - make
+        - ncurses
+        - perl
+
+tests:
+  - package_contents:
+      bin:
+        - if: unix
+          then: stack
+      files:
+        - if: not unix
+          then: Library/bin/stack.exe
+  - script:
+      - stack --version
+      - stack --help
+
+about:
+  homepage: https://www.haskellstack.org
+  documentation: https://docs.haskellstack.org/en/stable/README/
+  repository: https://github.com/commercialhaskell/stack
+  license: BSD-3-Clause
+  license_file:
+    - LICENSE
+    - library_licenses/
+  summary: Stack is a cross-platform program for developing Haskell projects.
+
+extra:
+  recipe-maintainers:
+    - eggzilla
+    - LaurentRDC
+    - matthiasdiener
